@@ -1,18 +1,19 @@
 [workspace]
 members = ["core", "driver", "frontend", "macros"]
+default-members = ["driver"]
 resolver = "3"
 
 [workspace.package]
 rust-version = "1.95.0"
 
 [workspace.dependencies]
-ariadne = "0.4.1"
+ariadne = "0.6.0"
 chumsky = { version = "0.12.0", features = [
     "memoization",
     "nightly",
 ] }
-derive_more = "0.99.17"
-itertools = "0.12.1"
+derive_more = "0.99.20"
+itertools = "0.14.0"
 juice-core = { version = "0.1.0", path = "core" }
 juice-driver = { version = "0.1.0", path = "driver" }
 juice-frontend = { version = "0.1.0", path = "frontend" }

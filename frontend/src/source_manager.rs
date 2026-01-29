@@ -1,6 +1,6 @@
 use std::{
     collections::HashMap,
-    fmt::{Debug, Display, Formatter, Result as FmtResult},
+    fmt::{self, Debug, Display, Formatter, Result as FmtResult},
     hash::{Hash, Hasher},
     path::{Path, PathBuf},
     sync::Arc,
@@ -152,12 +152,12 @@ pub struct SourceCache<'src, M: 'src> {
 impl<'src, M: 'src + AriadneSourceManager> ariadne::Cache<Source<'src, M>> for SourceCache<'src, M> {
     type Storage = M::Storage;
 
-    fn fetch(&mut self, id: &Source<M>) -> Result<&ariadne::Source<Self::Storage>, Box<dyn Debug + '_>> {
-        Ok(self.source_manager.get_ariadne_source(id.key))
+    fn fetch(&mut self, id: &Source<M>) -> Result<&ariadne::Source<Self::Storage>, impl fmt::Debug> {
+        Ok::<_, ()>(self.source_manager.get_ariadne_source(id.key))
     }
 
-    fn display(&self, id: &Source<'src, M>) -> Option<Box<dyn Display + 'src>> {
-        Some(Box::new(*id))
+    fn display<'a>(&self, id: &'a Source<'src, M>) -> Option<impl fmt::Display + 'a> {
+        Some(id)
     }
 }
 

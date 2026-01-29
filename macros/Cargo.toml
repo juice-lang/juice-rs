@@ -10,12 +10,12 @@ rust-version = { workspace = true }
 proc-macro = true
 
 [dependencies]
-quote = "*"
-syn = { version = "*", features = ["extra-traits"] }
-proc-macro2 = "*"
-convert_case = "0.6.0"
+quote = "1.0.44"
+syn = { version = "2.0.114", features = ["extra-traits"] }
+proc-macro2 = "1.0.106"
+convert_case = "0.10.0"
 itertools = { workspace = true }
-thiserror = "1.0.61"
+thiserror = "2.0.18"
 
 [dev-dependencies]
 ariadne = { workspace = true }
