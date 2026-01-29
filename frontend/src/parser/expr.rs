@@ -1,4 +1,7 @@
-use std::{convert::Infallible, marker::PhantomData};
+use std::{
+    convert::{identity, Infallible},
+    marker::PhantomData,
+};
 
 use chumsky::{
     input::{Input as _, Stream},
@@ -13,7 +16,7 @@ use super::{
     error::Error,
     just,
     lexer::{literal::InterpolationPart, Tok},
-    NewlinesParser, ParserCache, ParserTrait, RecursiveParser,
+    NewlinesParser, ParserCache, ParserInputMapFn, ParserTrait, RecursiveParser,
 };
 use crate::{
     ast::expr::{BorrowExpr, Expr, ExprKind, IntLiteralExpr, InterpolationExprPart, LiteralExpr, UnaryOperatorExpr},
@@ -213,7 +216,9 @@ where
                             .map(|t| (t.kind.clone(), t.source_range))
                             .collect::<Vec<_>>();
 
-                        let parser_input = Stream::from_iter(input).boxed().spanned(eoi_range);
+                        let parser_input = Stream::from_iter(input)
+                            .boxed()
+                            .map(eoi_range, identity as ParserInputMapFn<_>);
 
                         let (expr, errors) = expr_parser
                             .clone()

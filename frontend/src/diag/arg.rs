@@ -1,6 +1,7 @@
 use std::fmt::{Display, Formatter, Result as FmtResult};
 
 use ariadne::{Color, Fmt as _};
+use chumsky::DefaultExpected;
 use itertools::Itertools as _;
 use juice_core::diag::DiagnosticArg;
 
@@ -15,7 +16,7 @@ pub struct TokenKindArg {
 }
 
 impl TokenKindArg {
-    pub fn new<M: SourceManager>(kind: TokenKind<'_, M>) -> Self {
+    pub fn new<M: SourceManager>(kind: &TokenKind<'_, M>) -> Self {
         let string = match kind {
             TokenKind::Keyword(keyword) => format!("keyword.{keyword}"),
             TokenKind::Punctuation(punctuation) => format!("punctuation.{punctuation}"),
@@ -43,18 +44,7 @@ impl TokenKindArg {
 
 impl<M: SourceManager> From<TokenKind<'_, M>> for TokenKindArg {
     fn from(kind: TokenKind<'_, M>) -> Self {
-        Self::new(kind)
-    }
-}
-
-impl<M: SourceManager> From<Option<TokenKind<'_, M>>> for TokenKindArg {
-    fn from(kind: Option<TokenKind<'_, M>>) -> Self {
-        kind.map_or_else(
-            || Self {
-                string: "eof".to_string(),
-            },
-            Self::new,
-        )
+        Self::new(&kind)
     }
 }
 
@@ -71,36 +61,105 @@ impl DiagnosticArg for TokenKindArg {
 }
 
 #[derive(Debug, Clone)]
-pub struct TokenKindListArg {
-    token_kinds: Vec<TokenKindArg>,
+pub enum ParserTokenKindArg {
+    Token(TokenKindArg),
+    Any,
+    SomethingElse,
+    EndOfInput,
+    Unknown,
 }
 
-impl TokenKindListArg {
-    pub fn new<'src, M: 'src + SourceManager>(token_kinds: impl Iterator<Item = Option<TokenKind<'src, M>>>) -> Self {
-        let token_kinds = token_kinds.map(TokenKindArg::from).collect();
-        Self { token_kinds }
+impl ParserTokenKindArg {
+    pub fn new<'src, 'lex, M: 'src + SourceManager>(expected: DefaultExpected<'lex, TokenKind<'src, M>>) -> Self
+    where
+        'src: 'lex,
+    {
+        match expected {
+            DefaultExpected::Token(kind) => Self::Token(TokenKindArg::new(&*kind)),
+            DefaultExpected::Any => Self::Any,
+            DefaultExpected::SomethingElse => Self::SomethingElse,
+            DefaultExpected::EndOfInput => Self::EndOfInput,
+            _ => Self::Unknown,
+        }
     }
 }
 
-impl<'src, M: 'src + SourceManager, I: IntoIterator<Item = Option<TokenKind<'src, M>>>> From<I> for TokenKindListArg {
+impl<'src, 'lex, M: 'src + SourceManager> From<DefaultExpected<'lex, TokenKind<'src, M>>> for ParserTokenKindArg
+where
+    'src: 'lex,
+{
+    fn from(expected: DefaultExpected<'lex, TokenKind<'src, M>>) -> Self {
+        Self::new(expected)
+    }
+}
+
+impl<'src, M: 'src + SourceManager> From<Option<TokenKind<'src, M>>> for ParserTokenKindArg {
+    fn from(token_kind: Option<TokenKind<'src, M>>) -> Self {
+        match token_kind {
+            Some(kind) => Self::Token(kind.into()),
+            None => Self::Unknown,
+        }
+    }
+}
+
+impl Display for ParserTokenKindArg {
+    fn fmt(&self, f: &mut Formatter) -> FmtResult {
+        match self {
+            Self::Token(kind) => write!(f, "{kind}"),
+            Self::Any => write!(f, "<any token>"),
+            Self::SomethingElse => write!(f, "<something else>"),
+            Self::EndOfInput => write!(f, "<end of file>"),
+            Self::Unknown => write!(f, "<unknown>"),
+        }
+    }
+}
+
+impl DiagnosticArg for ParserTokenKindArg {
+    fn with_color(self, color: impl Into<Option<Color>>) -> impl Display {
+        self.fg(color)
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct ParserExpectedListArg {
+    expected: Vec<ParserTokenKindArg>,
+}
+
+impl ParserExpectedListArg {
+    pub fn new<'src, 'lex, M: 'src + SourceManager>(
+        expected: impl Iterator<Item = DefaultExpected<'lex, TokenKind<'src, M>>>,
+    ) -> Self
+    where
+        'src: 'lex,
+    {
+        let expected = expected.map(ParserTokenKindArg::from).collect();
+        Self { expected }
+    }
+}
+
+impl<'src, 'lex, M: 'src + SourceManager, I: IntoIterator<Item = DefaultExpected<'lex, TokenKind<'src, M>>>> From<I>
+    for ParserExpectedListArg
+where
+    'src: 'lex,
+{
     fn from(iter: I) -> Self {
         Self::new(iter.into_iter())
     }
 }
 
-impl Display for TokenKindListArg {
+impl Display for ParserExpectedListArg {
     fn fmt(&self, f: &mut Formatter) -> FmtResult {
-        write!(f, "[{}]", self.token_kinds.iter().format(", "))
+        write!(f, "[{}]", self.expected.iter().format(", "))
     }
 }
 
-impl DiagnosticArg for TokenKindListArg {
+impl DiagnosticArg for ParserExpectedListArg {
     fn with_color(self, color: impl Into<Option<Color>>) -> impl Display {
         let color = color.into();
 
         format!(
             "[{}]",
-            self.token_kinds
+            self.expected
                 .into_iter()
                 .format_with(", ", |arg, f| f(&arg.with_color(color)))
         )

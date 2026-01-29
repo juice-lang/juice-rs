@@ -31,7 +31,7 @@ mod private {
         fn get_executable_path(&self) -> &PathBuf;
         fn get_arguments(&self) -> &[OsString];
         fn get_inputs(&self) -> &[Box<dyn ErasedTask>];
-        fn get_output_path(&self) -> Cow<OutputFilePath>;
+        fn get_output_path(&self) -> Cow<'_, OutputFilePath>;
         fn get_output_is_temporary(&self) -> bool;
 
         fn create_execution_error(&self, exit_code: i32) -> DriverError {
@@ -129,7 +129,7 @@ pub trait Task: private::Task {
 }
 
 pub trait ErasedTask: Send + Sync {
-    fn get_output_path(&self) -> Cow<OutputFilePath>;
+    fn get_output_path(&self) -> Cow<'_, OutputFilePath>;
 
     fn execute_if_necessary(
         &self,
@@ -141,7 +141,7 @@ pub trait ErasedTask: Send + Sync {
 }
 
 impl<T: ?Sized + Task> ErasedTask for T {
-    fn get_output_path(&self) -> Cow<OutputFilePath> {
+    fn get_output_path(&self) -> Cow<'_, OutputFilePath> {
         self.get_output_path()
     }
 
@@ -183,7 +183,7 @@ impl private::Task for InputTask {
         &EMPTY_INPUTS
     }
 
-    fn get_output_path(&self) -> Cow<OutputFilePath> {
+    fn get_output_path(&self) -> Cow<'_, OutputFilePath> {
         Cow::Owned(OutputFilePath::File(self.0.to_owned()))
     }
 
@@ -288,7 +288,7 @@ impl private::Task for CompilationTask {
         &self.inputs
     }
 
-    fn get_output_path(&self) -> Cow<OutputFilePath> {
+    fn get_output_path(&self) -> Cow<'_, OutputFilePath> {
         Cow::Borrowed(&self.output_path)
     }
 
@@ -336,7 +336,7 @@ impl private::Task for LinkingTask {
         &self.inputs
     }
 
-    fn get_output_path(&self) -> Cow<OutputFilePath> {
+    fn get_output_path(&self) -> Cow<'_, OutputFilePath> {
         Cow::Borrowed(&self.output_path)
     }
 

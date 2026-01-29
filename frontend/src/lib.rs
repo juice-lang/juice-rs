@@ -1,12 +1,12 @@
 #![feature(
     assert_matches,
     iter_advance_by,
-    is_none_or,
     macro_metavar_expr,
-    min_exhaustive_patterns,
+    non_exhaustive_omitted_patterns_lint,
     once_cell_try_insert,
     trait_alias
 )]
+#![warn(non_exhaustive_omitted_patterns)]
 
 mod ast;
 mod diag;

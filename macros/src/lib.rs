@@ -1,5 +1,3 @@
-#![feature(array_windows)]
-
 mod diagnostic_variants;
 mod enum_def;
 mod string_enum;

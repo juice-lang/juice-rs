@@ -4,11 +4,11 @@ mod expr;
 pub mod lexer;
 mod stmt;
 
-use std::sync::OnceLock;
+use std::{convert::identity, sync::OnceLock};
 
 use chumsky::{
     extra::Err as ExtraErr,
-    input::{BoxedStream, Input as _, SpannedInput, Stream},
+    input::{BoxedStream, Input as _, MappedInput, Stream},
     recursive::{Indirect, Recursive},
     Parser as ChumskyParser,
 };
@@ -38,13 +38,17 @@ macro_rules! just {
 #[allow(clippy::needless_pub_self)]
 pub(self) use just;
 
-type TokenStream<'src, 'lex, M> = BoxedStream<'lex, (TokenKind<'src, M>, SourceRange<'src, M>)>;
+type SpannedToken<'src, M> = (TokenKind<'src, M>, SourceRange<'src, M>);
 
-type ParserInput<'src, 'lex, M> = SpannedInput<TokenKind<'src, M>, SourceRange<'src, M>, TokenStream<'src, 'lex, M>>;
+type TokenStream<'src, 'lex, M> = BoxedStream<'lex, SpannedToken<'src, M>>;
+
+type ParserInputMapFn<'src, M> = fn(SpannedToken<'src, M>) -> SpannedToken<'src, M>;
+
+type ParserInput<'src, 'lex, M> =
+    MappedInput<'lex, TokenKind<'src, M>, SourceRange<'src, M>, TokenStream<'src, 'lex, M>, ParserInputMapFn<'src, M>>;
 
 trait ParserTrait<'src, 'lex, M: 'src + SourceManager, O> =
-    ChumskyParser<'lex, ParserInput<'src, 'lex, M>, O, ExtraErr<ParserError<'src, M>>> + Clone + Send + Sync
-    where 'src: 'lex;
+    ChumskyParser<'lex, ParserInput<'src, 'lex, M>, O, ExtraErr<ParserError<'src, M>>> + Clone where 'src: 'lex;
 
 type RecursiveParser<'src, 'lex, M, O> =
     Recursive<Indirect<'lex, 'lex, ParserInput<'src, 'lex, M>, O, ExtraErr<ParserError<'src, M>>>>;
@@ -107,7 +111,7 @@ impl<'src, M: 'src + SourceManager> Parser<'src, M> {
     ) -> Result<Option<StmtList<'src, M>>, C::Error> {
         let parser_input = Stream::from_iter((&mut self.lexer).map(|t| (t.kind, t.source_range)))
             .boxed()
-            .spanned(self.source.get_eof_range());
+            .map(self.source.get_eof_range(), identity as ParserInputMapFn<_>);
 
         let (stmt, errors) = {
             StmtListParser::parser(&ParserCache::default())

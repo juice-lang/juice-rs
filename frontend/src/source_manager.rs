@@ -19,8 +19,8 @@ pub trait SourceManager: private::SourceManager + Debug + Send + Sync + Sized {
     type Output<T>;
 
     #[allow(dead_code)]
-    fn get_source(&mut self, index: Self::Index) -> Self::Output<Source<Self>>;
-    fn get_main_source(&self) -> Source<Self>;
+    fn get_source(&mut self, index: Self::Index) -> Self::Output<Source<'_, Self>>;
+    fn get_main_source(&self) -> Source<'_, Self>;
 }
 
 mod private {
@@ -43,7 +43,7 @@ mod private {
 }
 
 pub trait AriadneSourceManager: private::AriadneSourceManager {
-    fn get_cache(&self) -> SourceCache<Self> {
+    fn get_cache(&self) -> SourceCache<'_, Self> {
         SourceCache { source_manager: self }
     }
 }
@@ -105,7 +105,7 @@ impl SourceManager for DefaultSourceManager {
     type Index = PathBuf;
     type Output<T> = Result<T>;
 
-    fn get_source(&mut self, filepath: PathBuf) -> Result<Source<Self>> {
+    fn get_source(&mut self, filepath: PathBuf) -> Result<Source<'_, Self>> {
         let filepath = filepath.canonicalize()?;
         let filepath_str = filepath.to_string_lossy();
 
@@ -129,7 +129,7 @@ impl SourceManager for DefaultSourceManager {
         }
     }
 
-    fn get_main_source(&self) -> Source<Self> {
+    fn get_main_source(&self) -> Source<'_, Self> {
         Source {
             key: self.main_source_key,
             source_manager: self,
@@ -278,14 +278,14 @@ pub mod test {
         type Index = ();
         type Output<T> = T;
 
-        fn get_source(&mut self, _: ()) -> Source<Self> {
+        fn get_source(&mut self, _: ()) -> Source<'_, Self> {
             super::Source {
                 key: (),
                 source_manager: self,
             }
         }
 
-        fn get_main_source(&self) -> super::Source<Self> {
+        fn get_main_source(&self) -> super::Source<'_, Self> {
             super::Source {
                 key: (),
                 source_manager: self,

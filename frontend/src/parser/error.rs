@@ -1,4 +1,8 @@
-use chumsky::{error::Error as ChumskyError, util::MaybeRef};
+use chumsky::{
+    error::{Error as ChumskyError, LabelError},
+    util::MaybeRef,
+    DefaultExpected,
+};
 use derive_where::derive_where;
 
 use super::lexer::TokenKind;
@@ -53,7 +57,7 @@ impl<'src, M: 'src + SourceManager> Error<'src, M> {
 pub enum ParserErrorKind<'src, M: 'src + SourceManager> {
     ExpectedFound {
         source_range: SourceRange<'src, M>,
-        expected: Vec<Option<TokenKind<'src, M>>>,
+        expected: Vec<DefaultExpected<'src, TokenKind<'src, M>>>,
         found: Option<TokenKind<'src, M>>,
     },
     Other(Error<'src, M>),
@@ -112,22 +116,38 @@ impl<'src, M: 'src + SourceManager> From<Error<'src, M>> for ParserError<'src, M
     }
 }
 
-impl<'src, 'lex, M: 'src + SourceManager> ChumskyError<'lex, super::ParserInput<'src, 'lex, M>> for ParserError<'src, M>
+impl<'src, 'lex, M: 'src + SourceManager>
+    LabelError<'lex, super::ParserInput<'src, 'lex, M>, DefaultExpected<'lex, TokenKind<'src, M>>>
+    for ParserError<'src, M>
 where
     'src: 'lex,
 {
-    fn expected_found<Iter: IntoIterator<Item = Option<MaybeRef<'lex, TokenKind<'src, M>>>>>(
+    fn expected_found<Iter: IntoIterator<Item = DefaultExpected<'lex, TokenKind<'src, M>>>>(
         expected: Iter,
         found: Option<MaybeRef<'lex, TokenKind<'src, M>>>,
         span: SourceRange<'src, M>,
     ) -> Self {
         Self::new(ParserErrorKind::ExpectedFound {
             source_range: span,
-            expected: expected.into_iter().map(|e| e.as_deref().cloned()).collect(),
+            expected: expected
+                .into_iter()
+                .map(|e| match e {
+                    DefaultExpected::Token(t) => DefaultExpected::Token(t.into_owned()),
+                    DefaultExpected::Any => DefaultExpected::Any,
+                    DefaultExpected::SomethingElse => DefaultExpected::SomethingElse,
+                    DefaultExpected::EndOfInput => DefaultExpected::EndOfInput,
+                    _ => todo!("Wait for fix in chumsky"),
+                })
+                .collect(),
             found: found.as_deref().cloned(),
         })
     }
+}
 
+impl<'src, 'lex, M: 'src + SourceManager> ChumskyError<'lex, super::ParserInput<'src, 'lex, M>> for ParserError<'src, M>
+where
+    'src: 'lex,
+{
     fn merge(mut self, mut other: Self) -> Self {
         if let (
             ParserErrorKind::ExpectedFound { expected, .. },

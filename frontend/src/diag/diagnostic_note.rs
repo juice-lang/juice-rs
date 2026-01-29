@@ -3,7 +3,7 @@ use std::{convert::Infallible, marker::PhantomData};
 use juice_core::diag::{Colored, PrefixedWithArticle};
 use juice_macros::DiagnosticNote;
 
-use super::arg::{TokenKindArg, TokenKindListArg};
+use super::arg::{ParserExpectedListArg, ParserTokenKindArg};
 
 #[derive(Debug, Clone, DiagnosticNote)]
 pub enum DiagnosticContextNote<'src> {
@@ -104,9 +104,9 @@ pub enum DiagnosticNote<'src> {
     #[diag(note = "Expected one of the following tokens: {}, but found {}")]
     UnexpectedParserError {
         #[diag(into)]
-        expected: TokenKindListArg,
+        expected: ParserExpectedListArg,
         #[diag(into)]
-        found: TokenKindArg,
+        found: ParserTokenKindArg,
     },
     #[diag(note = "Prefix operators cannot be separated from their operand")]
     ExpectedPrefixOperator,

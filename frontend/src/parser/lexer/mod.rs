@@ -624,7 +624,7 @@ pub(crate) mod test {
             $(=> $test:expr)?
         ) => {
             let token = &$tokens[$index];
-            std::assert_matches::assert_matches!(
+            std::assert_matches!(
                 &token.kind,
                 $($kind)|+ $(if $guard)?,
                 concat!("Kind of token #", $index, " does not match")
@@ -727,7 +727,7 @@ pub(crate) mod test {
     macro_rules! assert_report {
         (@internal_note $report:expr, $index:literal, $($note:pat_param)|+ $(if $guard:expr)? $(,)?) => {
             let note = $report.note.as_ref().unwrap();
-            std::assert_matches::assert_matches!(
+            std::assert_matches!(
                 note,
                 $($note)|+ $(if $guard)?,
                 concat!("Note of report #", $index, " does not match")
@@ -745,7 +745,7 @@ pub(crate) mod test {
                 $(, ($($note:pat_param)|+ $(if $note_guard:expr)?))?
         ) => {
             let report = &$reports[$index];
-            std::assert_matches::assert_matches!(
+            std::assert_matches!(
                 report.diagnostic,
                 $($diagnostic)|+ $(if $guard)?,
                 concat!("Report #", $index, " does not match")
@@ -764,7 +764,7 @@ pub(crate) mod test {
 
             $(
                 let (range, note) = &report.context_notes[${index()}];
-                std::assert_matches::assert_matches!(
+                std::assert_matches!(
                     note,
                     $($context_note)|+ $(if $context_guard)?,
                     concat!("Context note #", ${index()}, " of report #", $index, " does not match")
@@ -852,7 +852,7 @@ pub(crate) mod test {
 
 #[cfg(test)]
 mod tests {
-    use std::assert_matches::assert_matches;
+    use std::assert_matches;
 
     use super::{
         test::{assert_all_reports, assert_all_tokens, run_lexer},

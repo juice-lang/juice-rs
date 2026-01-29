@@ -1,16 +1,15 @@
 [workspace]
 members = ["core", "driver", "frontend", "macros"]
-resolver = "2"
+resolver = "3"
 
 [workspace.package]
-rust-version = "1.80.0"
+rust-version = "1.95.0"
 
 [workspace.dependencies]
 ariadne = "0.4.1"
-chumsky = { version = "1.0.0-alpha.7", features = [
+chumsky = { version = "0.12.0", features = [
     "memoization",
     "nightly",
-    "sync",
 ] }
 derive_more = "0.99.17"
 itertools = "0.12.1"
